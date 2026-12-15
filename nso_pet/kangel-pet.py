@@ -45,7 +45,18 @@ fr = load(""); st = load("stamp"); am = load("../ame")
 amy = load("../ame_yk")                                 # Ame dạng yukkuri (tuỳ chọn)
 FACES = ["idle_000", "idle_001", "smile_000", "smile_001", "smile_002", "smile_003", "anger_000", "cry_000",
          "teach_000", "teach_001", "wink_000", "bye_000", "pout_000", "rage_000", "rage_001", "rage_002", "uhh_000", "uhh_001"]
+def open_wizard():
+    """mở wizard lấy tài nguyên (Qt) bằng python có PySide6: venv của bé hoặc python hệ thống"""
+    import sys
+    wz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wizard.py")
+    for py in (os.path.expanduser("~/.local/share/nso-desktop-pet/venv/bin/python"), sys.executable, "python3"):
+        try:
+            if os.path.exists(wz) and subprocess.call([py, "-c", "import PySide6"], stderr=subprocess.DEVNULL) == 0:
+                subprocess.Popen([py, wz], start_new_session=True); return True
+        except OSError: pass
+    return False
 if not fr:
+    if open_wizard(): raise SystemExit(0)                  # lần đầu: wizard lo, xong bấm "Gọi bé ra chơi"
     msg = ("Chưa có hình của bé! Chạy: python3 lay-tai-nguyen.py <thư mục tài nguyên game>\n"
            "No sprites found. Run: python3 lay-tai-nguyen.py <your extracted game asset folder>\n"
            f"(đang tìm ở / looking in: {D})")
@@ -2643,6 +2654,7 @@ def menu_popup(ev):
     check(st_, "Đeo tai nghe khi anh cắm tai nghe", PET.get("hp_on", True), pset("hp_on"))
     check(st_, "Ghi lại nhạc anh nghe (để tổng kết)", PET.get("stats_on", True), pset("stats_on"))
     if am: check(st_, "Ame ghé chơi", AME_ON, set_ame)
+    add(st_, "🧙  Lấy lại tài nguyên…", lambda: open_wizard() or talk("Cần PySide6 để mở wizard á (xem README)", 90))
     gs = sub(st_, "💁  Bé gọi bạn là…"); g3 = None
     for key, name in (("nam", "Anh (nam)"), ("nu", "Chị (nữ)")):
         it = Gtk.RadioMenuItem.new_with_label_from_widget(g3, name); g3 = it

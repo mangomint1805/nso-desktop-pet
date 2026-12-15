@@ -8,17 +8,35 @@ APP=~/.local/share/nso-desktop-pet; mkdir -p "$APP" ~/.local/bin ~/.config/nso-d
 
 echo "→ Cài gói hệ thống / system packages"
 sudo apt-get install -y python3 python3-gi python3-gi-cairo gir1.2-gtk-3.0 python3-cairo python3-pil \
-  fonts-unifont playerctl pulseaudio-utils wmctrl libnotify-bin x11-utils libxss1 >/dev/null
+  fonts-unifont playerctl pulseaudio-utils wmctrl libnotify-bin x11-utils libxss1 \
+  python3-venv python3-pyside6.qtwidgets >/dev/null
 
 echo "→ Chép bé vào $APP"
 cp "$HERE"/nso_pet/*.py "$APP/"
 [ -f ~/.config/nso-desktop-pet/config.json ] || cp "$HERE/config.example.json" ~/.config/nso-desktop-pet/config.json
 
+echo "→ Chuẩn bị venv (UnityPy để đọc thẳng thư mục game)"
+[ -x "$APP/venv/bin/python" ] || python3 -m venv --system-site-packages "$APP/venv"
+"$APP/venv/bin/pip" install -q UnityPy || echo "⚠ Hông cài được UnityPy: wizard vẫn dùng được với thư mục đã xuất sẵn"
+
 cat > ~/.local/bin/nso-desktop-pet <<EOT
 #!/usr/bin/env bash
-exec python3 "$APP/kangel-pet.py" "\$@"
+exec "$APP/venv/bin/python" "$APP/kangel-pet.py" "\$@"
 EOT
-chmod +x ~/.local/bin/nso-desktop-pet
+cat > ~/.local/bin/nso-desktop-pet-setup <<EOT
+#!/usr/bin/env bash
+exec "$APP/venv/bin/python" "$APP/wizard.py" "\$@"
+EOT
+chmod +x ~/.local/bin/nso-desktop-pet ~/.local/bin/nso-desktop-pet-setup
+cat > ~/.local/share/applications/nso-desktop-pet-setup.desktop <<EOT
+[Desktop Entry]
+Type=Application
+Name=NSO Desktop Pet — lấy tài nguyên
+Comment=Wizard lấy hình, âm thanh từ bản game của bạn
+Exec=$HOME/.local/bin/nso-desktop-pet-setup
+Icon=folder-pictures
+Categories=Game;Amusement;
+EOT
 for f in ~/.local/share/applications/nso-desktop-pet.desktop ~/.config/autostart/nso-desktop-pet.desktop; do
 cat > "$f" <<EOT
 [Desktop Entry]
@@ -34,8 +52,6 @@ done
 
 if [ "$1" = "--extras" ]; then
   echo "→ Cài phần karaoke nâng cao vào venv"
-  sudo apt-get install -y python3-venv >/dev/null
-  python3 -m venv --system-site-packages "$APP/venv"
   for pk in mutagen shazamio pykakasi jaconv fugashi unidic-lite pypinyin korean-romanizer; do
     "$APP/venv/bin/pip" install -q "$pk" || echo "⚠ Hông cài được $pk"
   done
@@ -47,8 +63,9 @@ if [ "$1" = "--extras" ]; then
 fi
 
 if [ ! -d ~/.local/share/nso-desktop-pet/assets/pet ] && ! grep -q asset_dir ~/.config/nso-desktop-pet/config.json 2>/dev/null; then
-  echo; echo "⚠ Chưa có hình của bé. Chạy:  python3 \"$HERE/lay-tai-nguyen.py\" <thư mục tài nguyên game của bạn>"
-  echo "  (xem README → Lấy tài nguyên)"
+  echo; echo "→ Chưa có hình của bé: mở wizard lấy tài nguyên từ bản game của bạn…"
+  (setsid ~/.local/bin/nso-desktop-pet-setup >/dev/null 2>&1 &)
+  echo "  (hoặc dòng lệnh: python3 \"$HERE/lay-tai-nguyen.py\" <thư mục>; xem README → Lấy tài nguyên)"
 else
   pkill -f "nso-desktop-pet/kangel-pet.py" 2>/dev/null || true
   (setsid ~/.local/bin/nso-desktop-pet >/dev/null 2>&1 &)

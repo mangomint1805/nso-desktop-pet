@@ -55,16 +55,32 @@ bash install.sh --extras     # thêm karaoke xịn (romaji, Shazam, đọc lời
 
 ## 🎨 Lấy tài nguyên
 
-Bé cần hình của chính game. Repo không kèm, bạn lấy từ bản game bạn đã mua:
+Bé cần hình của chính game. Repo không kèm, bạn lấy từ **bản game của bạn**, không tải gì từ mạng.
 
-1. Có **NEEDY STREAMER OVERLOAD** (Steam).
-2. Dùng công cụ xuất tài nguyên game Unity (ví dụ [AssetRipper](https://github.com/AssetRipper/AssetRipper)) mở thư mục game, xuất **Sprite / Texture2D** ra PNG vào một thư mục, ví dụ `~/nso-export`.
-3. Chạy:
-   ```bash
-   python3 lay-tai-nguyen.py ~/nso-export
-   ```
-   Script tự tìm các khung hình `stream_cho_yukkuri_<mặt>_000.png`, cắt lấy bé, tách nền, lưu vào `~/.local/share/nso-desktop-pet/assets/pet/`.
-4. Mở bé: `nso-desktop-pet` (hoặc tìm **NSO Desktop Pet** trong menu ứng dụng).
+### 🧙 Cách dễ: wizard
+
+Lần đầu mở bé (hoặc chạy `nso-desktop-pet-setup`, hay **Cài đặt → Lấy lại tài nguyên…**) sẽ hiện wizard:
+
+1. Bé **tự tìm game Steam** trên máy (cả thư viện Steam ở ổ khác). Không thấy thì bấm **Chọn thư mục…**
+2. Nhận 3 kiểu thư mục:
+   - **thư mục game Steam**: bé rút hình, âm thanh thẳng từ dữ liệu game (dùng [UnityPy](https://github.com/K0lb3/UnityPy), `install.sh` cài sẵn)
+   - **thư mục đã xuất** bằng [AssetRipper](https://github.com/AssetRipper/AssetRipper)
+   - **thư mục có sẵn hình** của bé (`idle_000.png`, `smile_000.png`…)
+3. **Xem trước** các mặt tìm được, thiếu gì cũng báo rõ.
+4. Bấm **Lấy tài nguyên** rồi **Gọi bé ra chơi**.
+
+<p align="center"><img src="docs/wizard.png" alt="Wizard lấy tài nguyên" width="560"></p>
+
+Wizard viết bằng Qt (PySide6) nên chạy được cả Linux lẫn Windows.
+
+### ⌨️ Dòng lệnh
+
+```bash
+python3 lay-tai-nguyen.py                # tự tìm game Steam
+python3 lay-tai-nguyen.py ~/nso-export   # hoặc chỉ thư mục
+```
+
+Hình được cắt lấy bé, tách nền và lưu vào `~/.local/share/nso-desktop-pet/assets/`.
 
 **Tuỳ chọn:** nếu thư mục nguồn có thư mục con tên `stamp/` (sticker PNG), `sfx/` (âm thanh WAV), `ame/` (hình Ame), `ame_yk/` (Ame dạng yukkuri: `normal`, `eyes_close`, `happy`, `mad`, `really_mad`, `crying`, `ehhh`), `transform/` (khung hình biến hình) thì script chép sang luôn. Mặt thêm (`pout_000`, `rage_000…002`, `uhh_000/001`, `giatminh_000`) cũng được lấy nếu có; thiếu thì bé mượn mặt gần giống. Thiếu gì cũng không sao, bé chỉ tắt bớt tính năng đó.
 
@@ -117,12 +133,11 @@ bash install.sh --extras   # advanced karaoke (romaji, Shazam sync, embedded lyr
 ```
 
 ### Import assets
-1. Own **NEEDY STREAMER OVERLOAD** (Steam).
-2. Export the game's Sprites/Texture2D as PNG with a Unity asset tool such as [AssetRipper](https://github.com/AssetRipper/AssetRipper), e.g. into `~/nso-export`.
-3. `python3 lay-tai-nguyen.py ~/nso-export`. It finds `stream_cho_yukkuri_<face>_000.png`, crops the pet and removes the background.
-4. Run `nso-desktop-pet`.
+The first launch opens a **setup wizard** (also `nso-desktop-pet-setup`, or *Cài đặt → Lấy lại tài nguyên…*). It auto-detects your **Steam install** of NEEDY STREAMER OVERLOAD and reads the sprites and sounds straight from the game data (via UnityPy), or accepts a folder exported with AssetRipper, or a folder of ready-made face PNGs. You get a preview before anything is copied. Nothing is downloaded. The wizard is Qt (PySide6) and runs on Linux and Windows.
 
-Optional sub-folders named `stamp/`, `sfx/`, `ame/`, `transform/` are copied as-is; missing ones just disable those features.
+Command line: `python3 lay-tai-nguyen.py [folder]` (no folder = find the Steam game).
+
+Optional sub-folders `stamp/`, `sfx/`, `ame/`, `ame_yk/`, `transform/` are copied as-is; missing ones just disable those features.
 
 ### Config
 `~/.config/nso-desktop-pet/config.json`: `city`, `birthday` `[day, month]`, `music_dirs`, `lyrics_dirs`, `asset_dir`. Claude API key goes in `~/.config/nso-desktop-pet/api_key` (optional).
