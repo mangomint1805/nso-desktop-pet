@@ -23,7 +23,8 @@ Một bé thú cưng chạy trên desktop Linux và Windows, lấy cảm hứng 
   <img src="docs/faces.png" alt="Biểu cảm" width="690">
 
 - **💬 Nói chuyện với bé** bằng Claude API: bé trả lời đúng ý, có tâm trạng và hành động; câu dài thì bong bóng tự lật trang.
-- **🖤 Ame ghé chơi:** Ame dạng yukkuri lăn ra đứng cạnh bé, hai đứa cãi nhau kiểu chị em. Gần 150 kịch bản có sẵn (sáng, khuya, Giáng sinh, lúc nghe nhạc…) và **AI viết tiểu phẩm mới** theo giờ giấc, bài đang nghe.
+- **🖤 Ame ghé chơi:** Ame dạng yukkuri lăn ra đứng cạnh bé, hai đứa cãi nhau kiểu chị em. Hơn 200 kịch bản có sẵn (sáng, khuya, Giáng sinh, lúc nghe nhạc…) và **AI viết tiểu phẩm mới** theo giờ giấc, bài đang nghe.
+- **🛋 Ame ở lại ngồi chung:** bật lên là Ame ngồi sát bên bé, bé đi đâu Ame lết theo đó, lâu lâu hai đứa tám chuyện, Ame lẩm bẩm một mình, ghen khi bạn xoa đầu bé, bé đi ngủ thì Ame ngủ chung.
 - **💁 Gọi bạn là gì tuỳ bạn:** anh, chị hoặc tên tự đặt. Mọi câu thoại và AI đổi theo.
 - **300+ câu thoại**, không lặp lại câu vừa nói.
 - **👗 Thay đồ:** 20 món (nón Noel, vương miện, tai mèo, nón phù thuỷ, mũ len, dù…) và **tự đổi đồ theo ngữ cảnh**: ngày lễ, thời tiết, giờ giấc, đang tập trung, đang nghe nhạc.
@@ -143,7 +144,8 @@ She hops around, climbs onto your windows, sings along to whatever you're playin
 - **🤸 12 squishy tricks:** rolling, squashing, melting into a puddle, stretching, sneezing, yawning, shivering… on her own or from the menu.
 - **Lots of faces:** pouty, angry, speechless, crying, winking, plus little manga symbols (💢💧💡✨).
 - **💬 Chat with her** through the Claude API. Long replies flip through the speech bubble page by page.
-- **🖤 Ame drops by** as a yukkuri and the two squabble like sisters: nearly 150 handwritten skits (mornings, late nights, Christmas, while you listen to music…) plus **fresh skits written by AI** based on the time and what you're playing.
+- **🖤 Ame drops by** as a yukkuri and the two squabble like sisters: over 200 handwritten skits (mornings, late nights, Christmas, while you listen to music…) plus **fresh skits written by AI** based on the time and what you're playing.
+- **🛋 Ame can stay over:** she sits right next to KAngel and shuffles along wherever she goes. Now and then the two chat, Ame mutters to herself, gets jealous when you pat KAngel, and falls asleep with her at bedtime.
 - **💁 Your choice of how she calls you:** big brother, big sister, or any name you like. Every line and the AI follow along.
 - **300+ lines**, and she won't repeat what she just said.
 - **🛏 A real bedtime:** tuck her in and she stays asleep until you wake her. *"Both of us sleep"* turns off your screen too.

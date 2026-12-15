@@ -87,6 +87,8 @@ from loithoai import CTX_LINES
 from loithoai import LINES, CHATS, NIGHT_CHATS, XMAS_CHATS, BIRTHDAY_CHAT
 try: from loithoai import MORNING_CHATS, MUSIC_CHATS
 except ImportError: MORNING_CHATS, MUSIC_CHATS = [], []
+try: from loithoai import DUO_HELLO, DUO_CHATS, AME_SOLO, AME_JEALOUS, AME_GOODNIGHT
+except ImportError: DUO_HELLO, DUO_CHATS, AME_SOLO, AME_JEALOUS, AME_GOODNIGHT = [], [], [], [], []
 BIRTHDAY = tuple(CFG["birthday"]) if CFG.get("birthday") else (0, 0)   # [ngày, tháng] trong config.json
 TET = {2027: (6, 2), 2028: (26, 1), 2029: (13, 2), 2030: (3, 2)}
 
@@ -424,7 +426,7 @@ def checks():
         S["notes"].clear(); S["hour"] = time.localtime().tm_hour; S["sat"] = time.time()
         if S["clock"] % (FPS * 5) == 0: S["music"] = S["was_music"] = music_on()
         return
-    if am and AME_ON and time.time() > S["ame_next"] and S["mode"] in ("idle", "emote") and not S["drag"]:
+    if am and AME_ON and not A.get("stay") and time.time() > S["ame_next"] and S["mode"] in ("idle", "emote") and not S["drag"]:
         if karaoke_active(): S["ame_next"] = time.time() + 300                # đang hát thì Ame đợi xíu
         else: ame_visit()
     if S["notes"] and not NOTIFY: S["notes"].clear()
@@ -2072,8 +2074,21 @@ def ame_draw(_w, cr):
 
 def ame_yk(): return bool(amy) and PET.get("ame_yk", True)
 
-def ame_visit():
-    if not am or S["chat"] or S["mode"] in ("drag", "fly", "fall", "leap"): return
+def ame_pick(duo=False):
+    d, mo, _ = today()
+    if (d, mo) == BIRTHDAY and not S.get("bday_done"): S["bday_done"] = True; return BIRTHDAY_CHAT
+    if ame_ai_ready() and random.random() < (.4 if duo else .6): return ame_ai_take()     # kịch bản AI viết sẵn
+    if period() == "late": return random.choice(NIGHT_CHATS)
+    if is_xmas() and random.random() < .3: return random.choice(XMAS_CHATS)
+    if LYR.get("playing") and MUSIC_CHATS and random.random() < .4: return random.choice(MUSIC_CHATS)
+    if period() == "morning" and MORNING_CHATS and random.random() < .4: return random.choice(MORNING_CHATS)
+    if duo and DUO_CHATS and random.random() < .45: return random.choice(DUO_CHATS)
+    if random.random() < .15: return rps_chat()
+    return random.choice(CHATS)
+
+def ame_visit(pick=None):
+    if A["phase"] == "sit": ame_chat_now(pick); return                # đang ngồi chung → tám luôn
+    if not am or A["phase"] or S["chat"] or S["mode"] in ("drag", "fly", "fall", "leap"): return
     S["ame_next"] = time.time() + random.randint(*AME_EVERY) * 60
     lo, hi = geo.x, geo.x + geo.width - AW
     cx = S["x"] + WW / 2
@@ -2081,15 +2096,7 @@ def ame_visit():
     A["side"] = side
     A["x"] = int(max(lo, min(hi, cx - side * 190 - AW / 2)))
     A["y"] = geo.y + geo.height; A["phase"] = "up"; A["t"] = 0; A["face"] = "neutral"; A["bubble"] = None
-    d, mo, _ = today()
-    if (d, mo) == BIRTHDAY and not S.get("bday_done"): S["bday_done"] = True; pick = BIRTHDAY_CHAT
-    elif ame_ai_ready() and random.random() < .6: pick = ame_ai_take()          # kịch bản AI viết sẵn
-    elif period() == "late": pick = random.choice(NIGHT_CHATS)
-    elif is_xmas() and random.random() < .3: pick = random.choice(XMAS_CHATS)
-    elif LYR.get("playing") and MUSIC_CHATS and random.random() < .4: pick = random.choice(MUSIC_CHATS)
-    elif period() == "morning" and MORNING_CHATS and random.random() < .4: pick = random.choice(MORNING_CHATS)
-    elif random.random() < .15: pick = rps_chat()
-    else: pick = random.choice(CHATS)
+    pick = pick or ame_pick()
     S["chat"] = list(pick); S["chat_t"] = 0
     face_to(-side); S["face"] = "idle_000"; S["bubble"] = None; S["stamp"] = None; set_mode("chat", 0)
     ame.move(A["x"], A["y"]); ame.show_all()
@@ -2171,6 +2178,68 @@ def rps_chat():
     return [("ame", "Oẳn tù tì nè!", "hands"), ("cho", "Ra cái gì~", "teach_000"),
             ("ame", hands[a], "fist"), ("cho", hands[c], "teach_001")] + end
 
+# ---- Ame ở lại ngồi chung với bé: lết theo bé, lâu lâu tám, lẩm bẩm, ghen khi anh xoa bé, ngủ chung ----
+def ame_stay(on):
+    PET["ame_stay"] = bool(on); save_pet()
+    if not am: return
+    A["stay"] = bool(on)
+    if on and not A["phase"]:
+        if S["chat"] or S["mode"] in ("drag", "fly", "fall", "leap", "chat"):        # bé đang bận → lát nữa
+            GLib.timeout_add_seconds(5, lambda: (ame_stay(True) if A.get("stay") and not A["phase"] else None, False)[1]); return
+        ame_visit(random.choice(DUO_HELLO) if DUO_HELLO else None)
+    elif not on and A["phase"] in ("sit", "talk"):
+        if A["phase"] == "sit": ame_chat_now([("ame", "Thôi tao về đây.", "wink"), ("cho", "Bye Ame~ mai qua nữa nha!", "bye_000")])
+
+def ame_sit():
+    A["phase"] = "sit"; A["t"] = 0; A["bubble"] = None; S["chat"] = None
+    A["next_chat"] = time.time() + random.randint(50, 130); A["next_solo"] = time.time() + random.randint(15, 35)
+    A["next_face"] = 0; A["bub_until"] = 0
+    if S["mode"] == "chat": set_mode("idle", FPS * 3)
+
+def ame_chat_now(pick=None):
+    if A["phase"] != "sit": return
+    S["chat"] = list(pick or ame_pick(duo=True)); S["chat_t"] = 0
+    face_to(-A["side"]); S["face"] = "idle_000"; S["bubble"] = None; S["stamp"] = None; set_mode("chat", 0)
+    A["phase"] = "talk"; A["t"] = 0; A["bubble"] = None
+
+def ame_say(text, face, frames=FPS * 4):
+    A["face"] = face; A["bubble"] = xung(text); A["bub_until"] = A["t"] + frames
+
+def ame_jealous():
+    if A.get("phase") == "sit" and AME_JEALOUS and random.random() < .4:
+        GLib.timeout_add(900, lambda: (ame_say(*random.choice(AME_JEALOUS)) if A.get("phase") == "sit" else None, False)[1])
+
+def sit_step(top):
+    now = time.time(); asleep = S.get("bedtime") or S["mode"] == "sleep"
+    if A["bubble"] and A["t"] > A.get("bub_until", 0): A["bubble"] = None
+    # lết theo bé (bé đang bị kéo, bay, rơi thì đứng chờ)
+    if S["mode"] not in ("drag", "fly", "fall", "leap", "hiding") and not S.get("hidden_kw"):
+        cx = S["x"] + WW / 2; gap = 66 if ame_yk() else 190
+        lo, hi = geo.x, geo.x + geo.width - AW
+        want = cx - A["side"] * gap - AW / 2
+        if not lo <= want <= hi: A["side"] = -A["side"]; want = cx - A["side"] * gap - AW / 2   # sát mép → qua bên kia
+        want = max(lo, min(hi, want)); d = want - A["x"]
+        if abs(d) > 2: A["x"] += int(math.copysign(min(abs(d), 6 if abs(d) > 60 else 2), d))
+        A["y"] += int((top - A["y"]) * .3) if abs(top - A["y"]) > 1 else top - A["y"]
+    if asleep:                                                         # bé ngủ → Ame ngủ chung
+        if not A.get("slept"):
+            A["slept"] = True
+            if AME_GOODNIGHT: ame_say(*random.choice(AME_GOODNIGHT), frames=FPS * 3)
+        elif not A["bubble"]: A["face"] = "blink"
+        A["next_chat"] = max(A.get("next_chat", 0), now + 60); return
+    if A.get("slept"): A["slept"] = False; ame_say("Dậy rồi hả…", "blink", FPS * 3)
+    if S["mode"] in ("drag", "fly", "fall"):
+        if not A["bubble"]: A["face"] = "anxious"
+        return
+    if not A["bubble"] and now > A.get("next_face", 0):               # đổi mặt cho đỡ đứng im
+        A["face"] = random.choice(["neutral", "neutral", "neutral", "phone", "phone", "blink", "smug", "hands"])
+        A["next_face"] = now + random.uniform(5, 11)
+    free = S["mode"] in ("idle", "emote") and not S["chat"] and not S["bubble"] and not karaoke_active()
+    if free and now > A["next_chat"]: ame_chat_now(); return
+    if now > A.get("next_solo", 0):
+        A["next_solo"] = now + random.randint(25, 60)
+        if not A["bubble"] and AME_SOLO and A["next_chat"] - now > 8 and not karaoke_active(): ame_say(*random.choice(AME_SOLO))
+
 def ame_step():
     if A["phase"] is None: return True
     A["t"] += 1
@@ -2181,6 +2250,7 @@ def ame_step():
         if A["t"] >= 18: A["phase"] = "talk"; A["t"] = 0
     elif A["phase"] == "talk":
         if A["t"] % 75 == 1:
+            if not S["chat"] and A.get("stay"): ame_sit(); return True
             if not S["chat"]: A["phase"] = "down"; A["t"] = 0; A["bubble"] = None
             else:
                 who, text, face = S["chat"].pop(0)
@@ -2191,6 +2261,8 @@ def ame_step():
                     if text.startswith(":"): say(text[1:], 70)
                     else: talk(text, 70)
                     if face == "anger_000": play("jine_send_stamp")
+    elif A["phase"] == "sit":
+        sit_step(top)
     elif A["phase"] == "down":
         A["y"] = int(top + (geo.y + geo.height - top) * min(1, A["t"] / 18))
         if A["t"] == 1: A["face"] = "wink2"
@@ -2558,6 +2630,7 @@ def menu_popup(ev):
     add(c, "🛏  Cho bé đi ngủ", bedtime)
     add(c, "🍰  Cho bé ăn bánh", feed)
     add(c, "🙈  Trốn tìm", lambda: (unperch(), hide()))
+    if am: check(c, "🛋  Ame ở lại ngồi chung với bé", bool(A.get("stay")), ame_stay)
     if am: add(c, "✊  Oẳn tù tì với Ame", lambda: (ame_visit(), S.update(chat=rps_chat()) if A["phase"] else None))
     add(c, "💃  Nhảy", lambda: (talk(line("music")), dance(180)))
     add(c, "🌀  Xoay vòng", lambda: (S.update(spin=20, face="smile_000"), say("love"), set_mode("emote", 30)))
@@ -2641,6 +2714,7 @@ def menu_popup(ev):
         add(a_, "🎤  Nói qua mic", lambda: open_ai("--listen"))
         add(a_, "⌨  Gõ chữ", lambda: open_ai("--type"))
     if am: add(a_, "🖤  Gọi Ame ra chơi (bản nhỏ)", ame_visit)
+    if am: check(a_, "🛋  Ame ở lại ngồi chung với bé", bool(A.get("stay")), ame_stay)
     # ---- Cài đặt ----
     st_ = sub(m, "⚙  Cài đặt")
     def set_sound(v):
@@ -2728,7 +2802,7 @@ def motion(_w, ev):
                     S["face"] = random.choice(["smile_000", "wink_000"]); fx("hearts", 60)
                     if random.random() < .5: say(random.choice(["heart", "love", "eien"]), 50)
                     else: talk(line("pat"), 60)
-                    play(random.choice(["nadenade_1", "nadenade_2"])); set_mode("emote", 55)
+                    play(random.choice(["nadenade_1", "nadenade_2"])); set_mode("emote", 55); ame_jealous()
         S["last_px"] = x
         return
     ox, oy, sx, sy, moved = S["drag"]
@@ -2824,7 +2898,8 @@ klog(f"bé khởi động — romaji: {'cutlet' if romaji('僕') and _kks and _k
 threading.Thread(target=lyr_poll, args=(0,), daemon=True).start()
 GLib.timeout_add(4000, karaoke_watchdog)
 import signal
-GLib.timeout_add_seconds(40, lambda: (ame_ai_fetch(), False)[1])           # viết sẵn kịch bản đầu tiên
+GLib.timeout_add_seconds(40, lambda: (ame_ai_fetch(), False)[1])
+if am and PET.get("ame_stay"): GLib.timeout_add_seconds(12, lambda: (ame_stay(True), False)[1])           # viết sẵn kịch bản đầu tiên
 GLib.timeout_add_seconds(1200, lambda: (ame_ai_fetch() if not ame_ai_ready() else None, True)[1])   # cũ quá thì viết lại
 nen.signal_add("SIGUSR1", ame_visit)                             # bảng Desktop gọi Ame (chỉ Linux)
 if ame:
