@@ -4,7 +4,12 @@
 # Bấm đúp: bé nhảy xuống đất · Chuột phải: menu
 # Bé còn biết leo lên cửa sổ, đọc thông báo, và thỉnh thoảng Ame ghé chơi
 import urllib.parse
-import os, re, json, random, math, time, shutil, subprocess, textwrap, struct, wave, cairo
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import nen                                   # lớp nền tảng Linux/Windows (nen.py, nen_win.py)
+nen.ensure_utf8()
+WIN = nen.WIN
+import re, json, random, math, time, shutil, subprocess, textwrap, struct, wave, cairo
 import gi
 gi.require_version("Gtk", "3.0"); gi.require_version("Gdk", "3.0")
 from gi.repository import Gtk, Gdk, GLib
@@ -25,10 +30,10 @@ TOP = 112            # chỗ trống trên đầu cho sticker / bong bóng
 WW = 220             # bề ngang cửa sổ (đủ chỗ cho bong bóng chữ)
 # ---------------- cấu hình người dùng (~/.config/nso-desktop-pet/config.json) ----------------
 import json as _json
-CFG_FILE = os.path.expanduser("~/.config/nso-desktop-pet/config.json")
+CFG_FILE = os.path.join(nen.CONF, "config.json")
 try: CFG = _json.load(open(CFG_FILE))
 except Exception: CFG = {}
-ASSETS = os.path.expanduser(os.environ.get("NSO_PET_ASSETS") or CFG.get("asset_dir") or "~/.local/share/nso-desktop-pet/assets")
+ASSETS = os.path.expanduser(os.environ.get("NSO_PET_ASSETS") or CFG.get("asset_dir") or os.path.join(nen.DATA, "assets"))
 D = os.path.join(ASSETS, "pet")                # tài nguyên do người dùng tự lấy từ game của mình (xem README)
 SFX = os.path.join(D, "sfx")
 
@@ -46,15 +51,8 @@ amy = load("../ame_yk")                                 # Ame dạng yukkuri (tu
 FACES = ["idle_000", "idle_001", "smile_000", "smile_001", "smile_002", "smile_003", "anger_000", "cry_000",
          "teach_000", "teach_001", "wink_000", "bye_000", "pout_000", "rage_000", "rage_001", "rage_002", "uhh_000", "uhh_001"]
 def open_wizard():
-    """mở wizard lấy tài nguyên (Qt) bằng python có PySide6: venv của bé hoặc python hệ thống"""
-    import sys
-    wz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "wizard.py")
-    for py in (os.path.expanduser("~/.local/share/nso-desktop-pet/venv/bin/python"), sys.executable, "python3"):
-        try:
-            if os.path.exists(wz) and subprocess.call([py, "-c", "import PySide6"], stderr=subprocess.DEVNULL) == 0:
-                subprocess.Popen([py, wz], start_new_session=True); return True
-        except OSError: pass
-    return False
+    """mở wizard lấy tài nguyên (Qt) bằng python có PySide6: venv của bé hoặc python hệ thống (bản .exe: setup.exe)"""
+    return nen.open_wizard()
 if not fr:
     if open_wizard(): raise SystemExit(0)                  # lần đầu: wizard lo, xong bấm "Gọi bé ra chơi"
     msg = ("Chưa có hình của bé! Chạy: python3 lay-tai-nguyen.py <thư mục tài nguyên game>\n"
@@ -82,13 +80,7 @@ WH = SH + TOP
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 # ---------------- chỉ cho 1 bé chạy (autostart trùng / bấm mở 2 lần) ----------------
-import fcntl
-_LOCK_DIR = os.path.expanduser("~/.cache/nso-desktop-pet"); os.makedirs(_LOCK_DIR, exist_ok=True)
-_LOCK = open(os.path.join(_LOCK_DIR, "kangel-pet.lock"), "w")
-for _i in range(30):                       # bé cũ vừa bị tắt thì chờ nó đi hẳn (tối đa ~3 giây)
-    try: fcntl.flock(_LOCK, fcntl.LOCK_EX | fcntl.LOCK_NB); break
-    except OSError: time.sleep(.1)
-else:
+if not nen.single_instance("kangel-pet.lock"):     # bé cũ vừa bị tắt thì chờ nó đi hẳn (tối đa ~3 giây)
     print("Bé đang chạy rồi, hông mở thêm bé thứ hai đâu 🍉"); sys.exit(0)
 
 from loithoai import CTX_LINES
@@ -111,7 +103,7 @@ def special_greeting():
     if (d, m) == (20, 11): return "Hôm nay 20/11 nè, nhớ chúc thầy cô nha~"
     return None
 
-PET_FILE = os.path.join(os.path.expanduser("~/.config/nso-desktop-pet"), "pet.json")
+PET_FILE = os.path.join(nen.CONF, "pet.json")
 os.makedirs(os.path.dirname(PET_FILE), exist_ok=True)
 try: PET = json.load(open(PET_FILE))
 except Exception: PET = {}
@@ -141,7 +133,9 @@ win.set_app_paintable(True); win.set_default_size(WW, WH)
 
 mon = Gdk.Display.get_default().get_primary_monitor() or Gdk.Display.get_default().get_monitor(0)
 geo = mon.get_geometry()
-GROUND = geo.y + geo.height - DOCK_OFFSET - WH
+_ga = nen.ground_area(mon)                         # Windows: vùng làm việc → bé đứng ngay trên taskbar
+GROUND = _ga.y + _ga.height - (0 if WIN else DOCK_OFFSET) - WH
+if WIN: nen.W().SCALE = mon.get_scale_factor()
 LEFT, RIGHT = geo.x - (WW - SW) // 2, geo.x + geo.width - (WW + SW) // 2
 CEIL = geo.y - TOP
 
@@ -155,9 +149,7 @@ S = dict(x=random.randint(LEFT, RIGHT), y=GROUND, face="idle_000", mode="idle", 
 
 def play(name):
     if not os.path.exists(os.path.join(SFX, name + ".wav")): return      # thiếu âm thanh thì im lặng
-    if SOUND and shutil.which("paplay"):
-        try: subprocess.Popen(["paplay", os.path.join(SFX, name + ".wav")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except Exception: pass
+    if SOUND: nen.play(os.path.join(SFX, name + ".wav"))
 
 def say(name, frames=60):               # sticker (thiếu hình sticker thì bỏ qua)
     if name not in st: return
@@ -189,12 +181,10 @@ def period():
     h = time.localtime().tm_hour
     return "late" if h < 5 else "morning" if h < 11 else "noon" if h < 14 else "evening" if h < 22 else "night"
 
-def cpu_high():
-    try:
-        with open("/proc/loadavg") as f: return float(f.read().split()[0]) > os.cpu_count() * .9
-    except Exception: return False
+def cpu_high(): return nen.cpu_high()
 
 def music_on():
+    if WIN: return nen.W().music_on()
     if not shutil.which("playerctl"): return False
     try: return subprocess.run(["playerctl", "status"], capture_output=True, text=True, timeout=1).stdout.strip() == "Playing"
     except Exception: return False
@@ -240,6 +230,7 @@ def sh(*cmd):
 
 def win_rect(wid):
     """khung nhìn thấy của cửa sổ (đã trừ bóng CSD, cộng thanh tiêu đề)"""
+    if WIN: return nen.W().win_rect(wid)
     info = sh("xwininfo", "-id", wid)
     if "IsViewable" not in info: return None
     num = lambda k: int(re.search(k + r":\s+(-?\d+)", info).group(1))
@@ -257,6 +248,7 @@ def win_rect(wid):
     return (x, y, w, h)
 
 def active_window():
+    if WIN: return nen.W().active_window()
     m = re.search(r"window id # (0x[0-9a-f]+)", sh("xprop", "-root", "_NET_ACTIVE_WINDOW"))
     if not m or int(m.group(1), 16) == 0: return None, None
     wid = m.group(1); return wid, win_rect(wid)
@@ -265,7 +257,7 @@ def leap(x1, y1, frames=26, arc=70):
     S["leap"] = (S["x"], S["y"], x1, y1, frames, arc); face_to(1 if x1 > S["x"] else -1); set_mode("leap", 0)
 
 def try_climb():
-    if not CLIMB or not shutil.which("xwininfo"): return False
+    if not CLIMB or not (WIN or shutil.which("xwininfo")): return False
     wid, r = active_window()
     if not r or r[1] < geo.y + TOP + 20 or r[2] < SW + 20: return False
     S["perch"] = wid; S["prect"] = r
@@ -814,7 +806,7 @@ SONGS = {
             lyrics=["Ngủ ngoan anh ơi~", "Trăng lên cao rồi~", "Tắt máy đi nha~", "Mai mình chơi tiếp~"]),
 }
 def make_song(name):
-    path = os.path.join(os.path.expanduser("~/.cache/nso-desktop-pet"), f"song_{name}.wav")
+    path = os.path.join(nen.CACHE, f"song_{name}.wav")
     if os.path.exists(path): return path
     os.makedirs(os.path.dirname(path), exist_ok=True)
     sg = SONGS[name]; sr = 22050; step = 60 / sg["bpm"] / 2; n = int(sr * step)
@@ -837,8 +829,8 @@ def sing(name=None):
     name = name or ("ru" if period() in ("late", "night") else random.choice(["vui", "banh"]))
     sg = SONGS[name]; step = 60 / sg["bpm"] / 2; dur = len(sg["notes"]) * step
     p = make_song(name)
-    if SOUND and shutil.which("paplay"):
-        S["song_p"] = subprocess.Popen(["paplay", p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if SOUND and nen.can_play():
+        S["song_p"] = nen.play(p)
     S["song"] = dict(name=name, t0=time.time(), dur=dur, step=step); fx("note", int(dur * FPS)); set_mode("sing", int(dur * FPS))
 
 def sing_step():
@@ -863,7 +855,7 @@ def stop_song():
 # ---------------- hát theo bài anh đang nghe ----------------
 # Lời bài hát lấy lúc chạy từ LRCLIB (lrclib.net — kho lời có mốc thời gian, miễn phí), lưu tạm trong ~/.cache.
 LYR = {"key": None, "lines": [], "roma": [], "jp": False, "pos": 0.0, "pos_t": 0.0, "playing": False, "idx": -1, "title": ""}
-LYR_DIR = os.path.expanduser("~/.cache/nso-desktop-pet/lyrics")
+LYR_DIR = os.path.join(nen.CACHE, "lyrics")
 JP_RE = re.compile(r"[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]")   # chữ cần phiên âm
 KANA_RE = re.compile(r"[\u3040-\u30ff]"); HANGUL_RE = re.compile(r"[\uac00-\ud7af\u1100-\u11ff\u3130-\u318f]")
 HAN_RE = re.compile(r"[\u4e00-\u9fff]")
@@ -907,8 +899,7 @@ def romanize_lines(lines):
     return True, out
 _kks = None
 def _venv_path():
-    import glob
-    for pth in glob.glob(os.path.expanduser("~/.local/share/nso-desktop-pet/venv/lib/python3*/site-packages")):
+    for pth in nen.venv_sites():
         if pth not in sys.path: sys.path.append(pth)
 
 def romaji(t):
@@ -974,7 +965,7 @@ def parse_lrc(txt):
 
 # Nhạc trong máy để tìm lời (file .lrc đi kèm hoặc lời gắn trong tag). Thêm thư mục khác vào đây nếu cần.
 MUSIC_DIRS = CFG.get("music_dirs") or ["~/Music", "~/Nhạc"]                       # đổi trong config.json
-LYRICS_DIRS = CFG.get("lyrics_dirs") or ["~/Lyrics", "~/.config/nso-desktop-pet/lyrics"]   # kho lời .lrc / .txt
+LYRICS_DIRS = CFG.get("lyrics_dirs") or ["~/Lyrics", os.path.join(nen.CONF, "lyrics")]   # kho lời .lrc / .txt
 LYR_EXT = (".lrc", ".txt", ".srt")
 AUDIO_EXT = (".mp3", ".flac", ".m4a", ".ogg", ".opus", ".wav", ".aac", ".wma", ".alac", ".ape")
 IDX_FILE = os.path.join(LYR_DIR, "_thu-vien.json")
@@ -987,8 +978,7 @@ def norm(x):
 def _mutagen():
     try: import mutagen; return mutagen
     except ImportError:
-        import glob
-        sys.path += glob.glob(os.path.expanduser("~/.local/share/nso-desktop-pet/venv/lib/python3*/site-packages"))
+        sys.path += nen.venv_sites()
         try: import mutagen; return mutagen
         except ImportError: return None
 
@@ -1090,7 +1080,7 @@ def lyrics_from_file(path):
     except Exception as e: print("tag lyrics:", e)
     return None
 
-TRANS_DIR = os.path.expanduser("~/.config/nso-desktop-pet/loi-dich")      # anh tự để lời dịch: "<Ca sĩ> - <Tên bài>.lrc" (hoặc .txt)
+TRANS_DIR = os.path.join(nen.CONF, "loi-dich")      # anh tự để lời dịch: "<Ca sĩ> - <Tên bài>.lrc" (hoặc .txt)
 def find_translation(artist, title, path=None):
     """Lời dịch tiếng Việt do anh tự có: file cạnh bài nhạc (*.vi.lrc / *.vi.txt) hoặc trong ~/.config/nso-desktop-pet/loi-dich/."""
     cands = []
@@ -1215,7 +1205,7 @@ def fetch_lyrics(artist, title, dur, url=""):
         except Exception: pass
     return lines, approx, src
 
-KLOG = os.path.expanduser("~/.cache/nso-desktop-pet/karaoke.log")
+KLOG = os.path.join(nen.CACHE, "karaoke.log")
 def klog(msg):
     try:
         os.makedirs(os.path.dirname(KLOG), exist_ok=True)
@@ -1244,7 +1234,7 @@ def source_ok(player, url, title):
     if not BROWSERS.search(player or ""): return True          # Spotify app, VLC, Rhythmbox, mpv… → luôn được
     if url: return bool(OK_SITES.match(url))
     try:                                                     # trình duyệt hông báo link → xem tiêu đề cửa sổ
-        wins = subprocess.run(["wmctrl", "-l"], capture_output=True, text=True, timeout=2).stdout
+        wins = nen.W().window_titles() if WIN else subprocess.run(["wmctrl", "-l"], capture_output=True, text=True, timeout=2).stdout
     except Exception: wins = ""
     t = (title or "")[:40].lower()
     for ln in wins.splitlines():
@@ -1264,12 +1254,15 @@ def lyr_poll(gen=0):
             try: build_library()
             except Exception: pass
         time.sleep(1.5)
-        if not PET.get("karaoke", True) or not shutil.which("playerctl"): LYR["playing"] = False; continue
+        if not PET.get("karaoke", True) or not (nen.W().media_available() if WIN else shutil.which("playerctl")):
+            LYR["playing"] = False; continue
         try:
-            out = subprocess.run(["playerctl", "-a", "metadata", "--format",
-                                  "{{playerName}}\t{{status}}\t{{artist}}\t{{title}}\t{{mpris:length}}\t{{xesam:url}}"],
-                                 capture_output=True, text=True, timeout=3).stdout
-            rows = [r.split("\t") for r in out.splitlines() if r.count("\t") >= 4]
+            if WIN: rows = nen.W().media_rows()                     # Windows: GlobalSystemMediaTransportControls
+            else:
+                out = subprocess.run(["playerctl", "-a", "metadata", "--format",
+                                      "{{playerName}}\t{{status}}\t{{artist}}\t{{title}}\t{{mpris:length}}\t{{xesam:url}}"],
+                                     capture_output=True, text=True, timeout=3).stdout
+                rows = [r.split("\t") for r in out.splitlines() if r.count("\t") >= 4]
             ok_rows = [r for r in rows if source_ok(r[0], r[5] if len(r) > 5 else "", r[3])]
             if rows and not ok_rows and any(r[1] == "Playing" for r in rows):
                 if LYR.get("blocked") != rows[0][3]: LYR["blocked"] = rows[0][3]; klog(f"bỏ qua nguồn hông hỗ trợ: {rows[0][0]}")
@@ -1281,7 +1274,8 @@ def lyr_poll(gen=0):
                 if paused or LYR["missing"] >= 4: LYR["playing"] = False      # chỉ dừng khi thật sự tạm dừng
                 continue
             name, _, artist, title, length = cur[:5]; url = cur[5] if len(cur) > 5 else ""
-            p = subprocess.run(["playerctl", "-p", name, "position"], capture_output=True, text=True, timeout=3).stdout.strip()
+            p = nen.W().media_position(name) if WIN else \
+                subprocess.run(["playerctl", "-p", name, "position"], capture_output=True, text=True, timeout=3).stdout.strip()
             now = time.time()
             if p:
                 raw = float(p)
@@ -1371,6 +1365,9 @@ def explain_line():
 def k_input_region():
     r = cairo.Region(cairo.RectangleInt(KQ[0], 0, KBTN[1][2] - KQ[0], 20))   # chỉ chỗ nút bấm được, còn lại xuyên chuột
     return r
+def k_set_input():
+    if WIN: nen.input_shape(kwin, (KQ[0], 0, KBTN[1][2] - KQ[0], 20))
+    else: kwin.input_shape_combine_region(k_input_region())
 def k_click(_w, ev):
     if ev.type != Gdk.EventType.BUTTON_PRESS or ev.button != 1: return True   # bấm nhanh hai lần: GTK gửi thêm "nhấp đúp" → bỏ
     if KQ[0] <= ev.x < KQ[2] and KQ[1] <= ev.y < KQ[3]:
@@ -1383,7 +1380,7 @@ def karaoke_active():
     return bool(PET.get("karaoke", True) and LYR["playing"] and LYR["lines"] and not S.get("song"))
 
 # ---- dò khúc kiểu Shazam: nghe 9 giây âm thanh trên máy, biết đang ở giây thứ mấy của bản gốc ----
-VENV_PY = os.path.expanduser("~/.local/share/nso-desktop-pet/venv/bin/python")
+VENV_PY = nen.VENV_PY
 NHAN_BAI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nhan-bai.py")
 def recognize(loud=False):
     if LYR.get("recog_busy") or not (os.path.exists(VENV_PY) and os.path.exists(NHAN_BAI)):
@@ -1527,8 +1524,8 @@ def karaoke_tick():
         if v: kwin.set_visual(v)
         kwin.set_default_size(KW, KH); kwin.connect("draw", draw_karaoke); kwin.set_keep_above(True)
         kwin.add_events(Gdk.EventMask.BUTTON_PRESS_MASK); kwin.connect("button-press-event", k_click)
-        kwin.show_all(); kwin.input_shape_combine_region(k_input_region())
-    if not kwin.get_visible(): kwin.show_all(); kwin.input_shape_combine_region(k_input_region())
+        kwin.show_all(); k_set_input()
+    if not kwin.get_visible(): kwin.show_all(); k_set_input()
     scr = win.get_screen()
     kx = int(S["x"] + WW / 2 - KW / 2); ky = int(S["y"] + TOP - 4 - KH)
     ky = int(S["y"] + TOP - 4 - LYR.get("kh", KH))
@@ -1784,8 +1781,8 @@ def bedtime(screen_off=False):
     S["bedtime"] = False; set_mode("sleep", 10 ** 7)
     S["face"] = "idle_001"; talk(line("goodnight"), 110)
     fx("zzz", 10 ** 7); S["slept_at"] = time.time(); S["bedtime"] = True
-    if screen_off and shutil.which("xset"):                     # cả hai cùng ngủ: chúc xong thì tắt màn hình (đụng chuột là sáng lại)
-        GLib.timeout_add_seconds(5, lambda: (subprocess.Popen(["xset", "dpms", "force", "off"]), False)[1])
+    if screen_off:                                              # cả hai cùng ngủ: chúc xong thì tắt màn hình (đụng chuột là sáng lại)
+        GLib.timeout_add_seconds(5, lambda: (nen.screen_off(), False)[1])
 
 # ---- ký hiệu cảm xúc kiểu manga quanh đầu bé (em tự vẽ, không đụng vào hình bé) ----
 EMO_OF = {"anger_000": "vein", "cry_000": "sweat", "teach_000": "bang", "teach_001": "bulb",
@@ -1921,8 +1918,7 @@ def check_reminders():
 def fire_alarm(r):
     stop_song(); S["alarm"] = r["text"]; S["alarm_n"] = 0; S["face"] = "teach_000"
     talk(f"{time.strftime('%H:%M')} rồi nè anh! {r['text']}!", 9999); set_mode("alarm", 9999)
-    if shutil.which("notify-send"):
-        subprocess.Popen(["notify-send", "-a", "Bé KAngel", "Bé KAngel nhắc nè!", xung(r["text"])])
+    nen.notify("Bé KAngel", "Bé KAngel nhắc nè!", xung(r["text"]))
 
 def alarm_step():
     if S["t"] % (FPS * 3) == 1 and S["alarm_n"] < 6: play("piporo"); S["alarm_n"] += 1
@@ -2097,7 +2093,7 @@ def ame_visit():
     S["chat"] = list(pick); S["chat_t"] = 0
     face_to(-side); S["face"] = "idle_000"; S["bubble"] = None; S["stamp"] = None; set_mode("chat", 0)
     ame.move(A["x"], A["y"]); ame.show_all()
-    ame.input_shape_combine_region(cairo.Region(cairo.RectangleInt(0, 0, 1, 1)))   # Ame không chặn chuột
+    nen.input_shape(ame, None)                                       # Ame không chặn chuột
 
 # ---- Ame + bé tám bằng AI: viết sẵn 1 kịch bản trong nền, tới lúc Ame ghé thì diễn liền (khỏi chờ mạng) ----
 AME_FACES = ["neutral", "smug", "smirk", "wink", "tongue", "hands", "phone", "fist", "shout", "anxious", "blink", "mad", "cry"]
@@ -2233,7 +2229,7 @@ def watch_notifications():
 
 # ---------------- nói chuyện bằng AI (Claude API) ----------------
 import json, threading, urllib.request
-CONF = os.path.expanduser("~/.config/nso-desktop-pet"); os.makedirs(CONF, exist_ok=True)
+CONF = nen.CONF; os.makedirs(CONF, exist_ok=True)
 KEY_FILE = os.path.join(CONF, "api_key"); CHAT_FILE = os.path.join(CONF, "chat.json")
 MODEL = "claude-haiku-5-5"           # việc vặt: kể về bài hát, đặt tên…
 CHAT_MODEL = "claude-sonnet-5-5"     # chat: Sonnet nói chuyện đa dạng hơn (đổi "claude-haiku-5-5" nếu muốn rẻ)
@@ -2468,8 +2464,8 @@ def transform():
     tw.move(geo.x + (geo.width - W2) // 2, geo.y + (geo.height - H2) // 2); tw.show_all()
     music = {"p": None}
     def start_music():                                     # nhạc biến hình trong game (bank.wav)
-        if SOUND and shutil.which("paplay"):
-            try: music["p"] = subprocess.Popen(["paplay", os.path.join(SFX, "bank.wav")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if SOUND and nen.can_play():
+            try: music["p"] = nen.play(os.path.join(SFX, "bank.wav"))
             except Exception: pass
         return False
     def tick():
@@ -2796,8 +2792,7 @@ def enter(_w, ev):
     if S["mode"] == "idle": face_to(1 if ev.x > WW / 2 else -1)
 
 def realize(_w):
-    try: win.input_shape_combine_region(cairo.Region(cairo.RectangleInt(int((WW - SW) / 2), TOP, SW, SH)))
-    except Exception: pass
+    nen.input_shape(win, (int((WW - SW) / 2), TOP, SW, SH))
 
 win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
                Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK)
@@ -2823,7 +2818,7 @@ bc.G = globals()
 GLib.timeout_add(1000, bc.tick)
 weather_poll(); GLib.timeout_add(30 * 60 * 1000, weather_poll); GLib.timeout_add(5000, context_tick)
 Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).connect("owner-change", bt.on_clip)
-GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR2, lambda: (bt.explain_clip(), True)[1])   # phím tắt: pkill -USR2 -f kangel-pet.py
+nen.signal_add("SIGUSR2", bt.explain_clip)                       # phím tắt: pkill -USR2 -f kangel-pet.py (chỉ Linux)
 klog(f"bé khởi động — romaji: {'cutlet' if romaji('僕') and _kks and _kks[0] == 'cutlet' else 'dự phòng'}, "
      f"dò khúc: {'có' if os.path.exists(VENV_PY) and os.path.exists(NHAN_BAI) else 'thiếu'}")
 threading.Thread(target=lyr_poll, args=(0,), daemon=True).start()
@@ -2831,7 +2826,7 @@ GLib.timeout_add(4000, karaoke_watchdog)
 import signal
 GLib.timeout_add_seconds(40, lambda: (ame_ai_fetch(), False)[1])           # viết sẵn kịch bản đầu tiên
 GLib.timeout_add_seconds(1200, lambda: (ame_ai_fetch() if not ame_ai_ready() else None, True)[1])   # cũ quá thì viết lại
-GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGUSR1, lambda: (ame_visit(), True)[1])   # bảng Desktop gọi Ame
+nen.signal_add("SIGUSR1", ame_visit)                             # bảng Desktop gọi Ame (chỉ Linux)
 if ame:
     ame.connect("draw", ame_draw); GLib.timeout_add(int(1000 / FPS), ame_step)
 watch_notifications()

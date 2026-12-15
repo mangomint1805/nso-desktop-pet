@@ -13,8 +13,7 @@ def _g(n): return G[n]
 def talk(t, f=100): G["talk"](t, f)
 def notify(title, body):
     body = G["xung"](body) if "xung" in G else body
-    try: subprocess.Popen(["notify-send", "-a", "Bé KAngel", title, body])
-    except Exception: pass
+    import nen; nen.notify("Bé KAngel", title, body)
 
 # ======================= 1. CANH GIỜ LÀM VIỆC =======================
 POMO = {"on": False}
@@ -27,7 +26,11 @@ def pomo_stop():
     POMO["on"] = False
 
 def _xidle():
-    """Số giây anh không đụng chuột/phím (qua XScreenSaver)."""
+    """Số giây anh không đụng chuột/phím (qua XScreenSaver; Windows: GetLastInputInfo)."""
+    import nen
+    if nen.WIN:
+        try: return nen.W().idle_seconds()
+        except Exception: return 0
     if not hasattr(_xidle, "lib"):
         try:
             x11 = ctypes.cdll.LoadLibrary(ctypes.util.find_library("X11")); xss = ctypes.cdll.LoadLibrary(ctypes.util.find_library("Xss"))

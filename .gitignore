@@ -3,3 +3,6 @@ __pycache__/
 assets/
 venv/
 config.json
+build/
+dist/
+venv-*/

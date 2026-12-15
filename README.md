@@ -4,7 +4,7 @@
 
 <p align="center"><img src="docs/hero.png" alt="Bé KAngel và Ame tám chuyện trên desktop" width="570"></p>
 
-Một bé thú cưng chạy trên desktop Linux, lấy cảm hứng từ **NEEDY STREAMER OVERLOAD**. Bé đi lại, leo lên cửa sổ, nói chuyện, hát theo bài bạn đang nghe, nhắc bạn uống nước, chơi mini game với bạn…
+Một bé thú cưng chạy trên desktop Linux và Windows, lấy cảm hứng từ **NEEDY STREAMER OVERLOAD**. Bé đi lại, leo lên cửa sổ, nói chuyện, hát theo bài bạn đang nghe, nhắc bạn uống nước, chơi mini game với bạn…
 
 > ⚠️ **Dự án fan, phi lợi nhuận. Không liên quan tới WSS playground / xemono.**
 > Repo này **chỉ có mã nguồn** và những thứ tác giả tự làm (đồ đội đầu, hiệu ứng, thoại, trò chơi).
@@ -53,6 +53,19 @@ bash install.sh              # bản cơ bản
 bash install.sh --extras     # thêm karaoke xịn (romaji, Shazam, đọc lời trong file nhạc) — tải ~150MB
 ```
 
+### 🪟 Cài trên Windows (10/11, 64-bit)
+
+1. Tải `nso-desktop-pet-<phiên bản>-setup.exe` ở mục [Releases](https://github.com/mangomint1805/nso-desktop-pet/releases).
+2. Chạy file đó, bấm **Next** từng bước: chọn thư mục cài, tạo lối tắt Desktop, cho bé tự chạy khi đăng nhập (tuỳ chọn). Không cần quyền admin. Bộ cài nói tiếng Việt nếu Windows của bạn dùng tiếng Việt.
+3. Bước cuối mở **wizard lấy tài nguyên**: chỉ thư mục game Steam của bạn là xong (xem [Lấy tài nguyên](#-lấy-tài-nguyên)).
+4. Gỡ: *Settings → Apps → NSO Desktop Pet → Uninstall*. Bộ cài sẽ hỏi có xoá luôn hình đã lấy và cài đặt của bé không.
+
+Bộ cài **không chứa** hình hay âm thanh nào của game. Windows SmartScreen có thể cảnh báo vì file chưa ký: bấm *More info → Run anyway*.
+
+Trên Windows bé đứng trên taskbar, leo lên cửa sổ đang dùng, hát theo bài đang phát (Spotify, trình duyệt… qua bảng điều khiển media của Windows), nhắc việc bằng thông báo Windows, biết khi bạn rời máy. Những phần chỉ có trên Linux, chưa có trên Windows: đọc thông báo của app khác, dò khúc kiểu Shazam, đoán cảm xúc bài qua âm thanh, nhỏ dần âm lượng khi hẹn giờ ngủ, nhận tai nghe, phím tắt `pkill -USR2`. Thiếu phần nào thì bé chỉ tắt phần đó, vẫn chạy bình thường.
+
+Dữ liệu trên Windows: cấu hình ở `%APPDATA%\nso-desktop-pet\`, tài nguyên và bộ nhớ đệm ở `%LOCALAPPDATA%\nso-desktop-pet\`.
+
 ## 🎨 Lấy tài nguyên
 
 Bé cần hình của chính game. Repo không kèm, bạn lấy từ **bản game của bạn**, không tải gì từ mạng.
@@ -86,7 +99,7 @@ Hình được cắt lấy bé, tách nền và lưu vào `~/.local/share/nso-de
 
 ## ⚙️ Cấu hình
 
-Sửa `~/.config/nso-desktop-pet/config.json`:
+Sửa `~/.config/nso-desktop-pet/config.json` (Windows: `%APPDATA%\nso-desktop-pet\config.json`):
 
 | Khoá | Ý nghĩa |
 |---|---|
@@ -113,7 +126,7 @@ Mã nguồn: **MIT** (xem `LICENSE`). Giấy phép này **không** áp dụng ch
 
 ## English
 
-🍉 **A tiny KAngel yukkuri who lives on your Linux desktop.** Inspired by *NEEDY STREAMER OVERLOAD*.
+🍉 **A tiny KAngel yukkuri who lives on your Linux or Windows desktop.** Inspired by *NEEDY STREAMER OVERLOAD*.
 
 She hops around, climbs onto your windows, sings along to whatever you're playing, nags you to drink water, and gets a little grumpy if you poke her too much. Sometimes Ame rolls in to bicker with her.
 
@@ -149,6 +162,19 @@ bash install.sh            # the basics
 bash install.sh --extras   # fancy karaoke: romaji, Shazam sync, lyrics inside music files (~150 MB)
 ```
 
+### 🪟 Install on Windows (10/11, 64-bit)
+
+1. Grab `nso-desktop-pet-<version>-setup.exe` from [Releases](https://github.com/mangomint1805/nso-desktop-pet/releases).
+2. Run it and click **Next** through the steps: pick a folder, add a Desktop shortcut, start her when you sign in (optional). No admin rights needed. The installer speaks Vietnamese or English, depending on your Windows language.
+3. The last step opens the **asset wizard**: point it at your Steam copy of the game and you're done (see below).
+4. To remove her: *Settings → Apps → NSO Desktop Pet → Uninstall*. You'll be asked whether to delete her imported sprites and settings too.
+
+The installer **contains no sprites or sounds from the game**. SmartScreen may warn you because the file isn't signed: click *More info → Run anyway*.
+
+On Windows she stands on your taskbar, climbs the window you're using, sings along to whatever is playing (Spotify, browsers… through Windows' media controls), sends reminders as Windows notifications, and notices when you step away. Linux-only for now: reading other apps' notifications, Shazam-style sync, mood guessing from audio, volume fade on the sleep timer, headphone detection and the `pkill -USR2` hotkey. Anything missing just switches itself off.
+
+Windows paths: settings in `%APPDATA%\nso-desktop-pet\`, assets and cache in `%LOCALAPPDATA%\nso-desktop-pet\`.
+
 ### 🎨 Bring your own assets
 
 The first time you start her, a **setup wizard** pops up (you can also run `nso-desktop-pet-setup`, or pick *Settings → Re-import assets* from her right-click menu):
@@ -173,7 +199,7 @@ Optional sub-folders `stamp/`, `sfx/`, `ame/`, `ame_yk/` and `transform/` are co
 
 ### ⚙️ Settings
 
-Edit `~/.config/nso-desktop-pet/config.json`:
+Edit `~/.config/nso-desktop-pet/config.json` (Windows: `%APPDATA%\nso-desktop-pet\config.json`):
 
 | Key | What it does |
 |---|---|
