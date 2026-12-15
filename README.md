@@ -113,34 +113,74 @@ Mã nguồn: **MIT** (xem `LICENSE`). Giấy phép này **không** áp dụng ch
 
 ## English
 
-A Linux desktop pet inspired by **NEEDY STREAMER OVERLOAD**. She walks around, climbs your windows, chats, sings along to the song you're playing, reminds you to drink water, and plays mini games with you.
+🍉 **A tiny KAngel yukkuri who lives on your Linux desktop.** Inspired by *NEEDY STREAMER OVERLOAD*.
 
-> ⚠️ **Non-commercial fan project, not affiliated with WSS playground / xemono.**
-> This repository contains **source code only**, plus things made by the author (hats, effects, dialogue, games).
-> **No game sprites, sounds or other game assets are included.** Import them from **your own copy** of the game (see below).
-> NEEDY STREAMER OVERLOAD, KAngel and Ame-chan © WSS playground / xemono. Please follow the game's official guidelines for derivative works when sharing.
+She hops around, climbs onto your windows, sings along to whatever you're playing, nags you to drink water, and gets a little grumpy if you poke her too much. Sometimes Ame rolls in to bicker with her.
+
+> ⚠️ **A non-commercial fan project, not affiliated with WSS playground / xemono.**
+> This repo has **code only**, plus things the author made from scratch (hats, effects, dialogue, mini games).
+> **No game sprites, sounds or other game assets are included.** You bring them from **your own copy** of the game (see below).
+> NEEDY STREAMER OVERLOAD, KAngel and Ame-chan © WSS playground / xemono. If you share screenshots or videos, please follow the game's official fan-work guidelines.
 
 <p align="center"><img src="docs/outfits.png" alt="Outfits" width="560"></p>
 
-### Features
-Desktop life (walk, hop, climb windows, drag, head pats) · 12 squishy tricks (roll, squash, melt, sneeze, yawn…) · many expressions + manga emote symbols · chat with her via the Claude API (long replies page through the bubble) · **Ame visits** as a yukkuri, with ~100 scripted skits plus **AI-written skits** · choose how she addresses you (anh / chị / a custom name) · 300+ lines with no recent repeats · a real "go to sleep" button · 20 hats/accessories with **automatic outfits by context** (holidays, weather, time of day, focus mode, music) · bed/chair · **karaoke** for YouTube / YouTube Music / Spotify / music players (synced lyrics from local files or LRCLIB, romaji / Korean / pinyin, Shazam-style position sync, song mood detection) · Pomodoro, reminders, water & eye-break nudges, AFK sleep · explain copied text (needs a Claude API key) · mini games · cute right-click menu. UI text is Vietnamese.
+### ✨ What she does
 
-### Install (Linux, X11)
+- **Lives on your screen:** walks, hops, climbs windows (and falls when you close them), lets you drag her around, loves head pats.
+- **🤸 12 squishy tricks:** rolling, squashing, melting into a puddle, stretching, sneezing, yawning, shivering… on her own or from the menu.
+- **Lots of faces:** pouty, angry, speechless, crying, winking, plus little manga symbols (💢💧💡✨).
+- **💬 Chat with her** through the Claude API. Long replies flip through the speech bubble page by page.
+- **🖤 Ame drops by** as a yukkuri and the two squabble like sisters: about 100 handwritten skits (mornings, late nights, Christmas, while you listen to music…) plus **fresh skits written by AI** based on the time and what you're playing.
+- **💁 Your choice of how she calls you:** *anh*, *chị*, or any name you like. Every line and the AI follow along.
+- **300+ lines**, and she won't repeat what she just said.
+- **🛏 A real bedtime:** tuck her in and she stays asleep until you wake her. *"Both of us sleep"* turns off your screen too.
+- **👗 20 hats and accessories**, picked automatically by holiday, weather, time of day, focus mode or music.
+- **🎵 Karaoke** for YouTube, YouTube Music, Spotify and music players: synced lyrics from your files or [LRCLIB](https://lrclib.net), romaji / Korean / pinyin, Shazam-style sync, and she guesses the song's mood.
+- **⏱ Focus helpers:** Pomodoro, reminders, water and eye breaks; she naps when you step away and cheers when you're back.
+- **📖 Explain copied text** (needs a Claude API key) and **🎮 mini games**.
+
+The UI is in Vietnamese, but she's cute in any language.
+
+### 📦 Install (Linux, X11)
+
 ```bash
 git clone https://github.com/mangomint1805/nso-desktop-pet && cd nso-desktop-pet
-bash install.sh            # basic
-bash install.sh --extras   # advanced karaoke (romaji, Shazam sync, embedded lyrics), ~150MB
+bash install.sh            # the basics
+bash install.sh --extras   # fancy karaoke: romaji, Shazam sync, lyrics inside music files (~150 MB)
 ```
 
-### Import assets
-The first launch opens a **setup wizard** (also `nso-desktop-pet-setup`, or *Cài đặt → Lấy lại tài nguyên…*). It auto-detects your **Steam install** of NEEDY STREAMER OVERLOAD and reads the sprites and sounds straight from the game data (via UnityPy), or accepts a folder exported with AssetRipper, or a folder of ready-made face PNGs. You get a preview before anything is copied. Nothing is downloaded. The wizard is Qt (PySide6) and runs on Linux and Windows.
+### 🎨 Bring your own assets
 
-Command line: `python3 lay-tai-nguyen.py [folder]` (no folder = find the Steam game).
+The first time you start her, a **setup wizard** pops up (you can also run `nso-desktop-pet-setup`, or open *Cài đặt → Lấy lại tài nguyên…*):
 
-Optional sub-folders `stamp/`, `sfx/`, `ame/`, `ame_yk/`, `transform/` are copied as-is; missing ones just disable those features.
+1. It looks for your **Steam copy** of NEEDY STREAMER OVERLOAD, including Steam libraries on other drives. If it can't find one, just point it to a folder.
+2. It understands three kinds of folders:
+   - **the Steam game folder**: sprites and sounds are read straight from the game data with [UnityPy](https://github.com/K0lb3/UnityPy)
+   - **a folder exported with** [AssetRipper](https://github.com/AssetRipper/AssetRipper)
+   - **a folder of ready-made faces** (`idle_000.png`, `smile_000.png`…)
+3. You get a **preview** of every face it found before anything is copied.
+4. Click **Lấy tài nguyên**, then **Gọi bé ra chơi**. Done!
 
-### Config
-`~/.config/nso-desktop-pet/config.json`: `city`, `birthday` `[day, month]`, `music_dirs`, `lyrics_dirs`, `asset_dir`. Claude API key goes in `~/.config/nso-desktop-pet/api_key` (optional).
+Nothing is downloaded from the internet. The wizard is built with Qt (PySide6), so it runs on Linux and Windows.
 
-### License
-Source code: **MIT**. The license does **not** cover any game assets.
+Prefer the terminal? `python3 lay-tai-nguyen.py [folder]` (leave out the folder to find the Steam game).
+
+Optional sub-folders `stamp/`, `sfx/`, `ame/`, `ame_yk/` and `transform/` are copied as they are. Missing ones just switch those features off.
+
+### ⚙️ Settings
+
+Edit `~/.config/nso-desktop-pet/config.json`:
+
+| Key | What it does |
+|---|---|
+| `city` | Your city for weather (e.g. `"Ho Chi Minh"`). Leave empty to turn weather off. |
+| `birthday` | `[day, month]` so she can wish you happy birthday. |
+| `music_dirs` | Music folders, for lyrics embedded in your files. |
+| `lyrics_dirs` | Folders with `.lrc` / `.txt` / `.srt` lyrics. |
+| `asset_dir` | Where her assets live (the wizard fills this in). |
+
+Put a Claude API key in `~/.config/nso-desktop-pet/api_key` to chat with her. Without one, everything else still works.
+
+### 📜 License
+
+The source code is **MIT**. The license does **not** cover any game assets.
