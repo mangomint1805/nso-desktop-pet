@@ -9,7 +9,8 @@ import cairo
 
 G = {}
 PU, PI, BG, INK = (.31, .13, .82), (.96, .6, .84), (.99, .94, .98), (.23, .12, .55)
-CONF = os.path.expanduser("~/.config/nso-desktop-pet")
+import nen                                             # lớp nền tảng Linux/Windows
+CONF = nen.CONF
 STATS_FILE = os.path.join(CONF, "nghe-nhac.json")
 
 
@@ -18,8 +19,7 @@ def _g(n): return G[n]
 
 def notify(title, body):
     body = G["xung"](body) if "xung" in G else body
-    try: subprocess.Popen(["notify-send", "-a", "Bé dưa hấu", title, body])
-    except Exception: pass
+    nen.notify("Bé dưa hấu", title, body)
 
 
 def say(text, face="teach_000", frames=140, loud=False):
@@ -124,6 +124,7 @@ def sleep_timer_left():
 
 
 def _sink_volume():
+    if nen.WIN: return None                                     # Windows: chưa chỉnh âm lượng, chỉ tạm dừng nhạc
     try:
         out = subprocess.run(["pactl", "get-sink-volume", "@DEFAULT_SINK@"], capture_output=True, text=True, timeout=3).stdout
         m = re.search(r"(\d+)%", out); return int(m.group(1)) if m else None
@@ -139,7 +140,8 @@ def _fade_and_pause():
             for i in range(1, 21):
                 subprocess.run(["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{int(vol * (1 - i / 20))}%"], timeout=3)
                 time.sleep(1)
-        subprocess.run(["playerctl", "-a", "pause"], timeout=5)
+        if nen.WIN: nen.W().media_pause_all()
+        else: subprocess.run(["playerctl", "-a", "pause"], timeout=5)
         time.sleep(.6)
     except Exception: pass
     finally:
@@ -247,6 +249,7 @@ HP = {"on": None, "t": 0}
 
 
 def _headphones():
+    if nen.WIN: return False
     try:
         d = subprocess.run(["pactl", "get-default-sink"], capture_output=True, text=True, timeout=3).stdout.strip()
         if not d: return False
@@ -360,15 +363,17 @@ def machine_rows():
             rows.append(("row", f"▤  {mnt}: còn {u.free / 2 ** 30:.1f} / {u.total / 2 ** 30:.0f} GB ({u.used * 100 // u.total}% đã dùng)"))
         except Exception: pass
     try:
-        mem = dict(l.split(":", 1) for l in open("/proc/meminfo"))
-        tot = int(mem["MemTotal"].split()[0]); av = int(mem["MemAvailable"].split()[0])
+        if nen.WIN: tot, av = (x // 1024 for x in nen.W().mem_info())
+        else:
+            mem = dict(l.split(":", 1) for l in open("/proc/meminfo"))
+            tot = int(mem["MemTotal"].split()[0]); av = int(mem["MemAvailable"].split()[0])
         rows.append(("row", f"◈  RAM: dùng {(tot - av) / 2 ** 20:.1f} / {tot / 2 ** 20:.1f} GB"))
     except Exception: pass
-    age = snapshots_age()
-    rows.append(("row", "⟲  Timeshift: " + ("hông thấy bản lưu nào" if age is None else
+    age = None if nen.WIN else snapshots_age()                  # Timeshift chỉ có trên Linux
+    if not nen.WIN: rows.append(("row", "⟲  Timeshift: " + ("hông thấy bản lưu nào" if age is None else
                                             f"bản mới nhất cách đây {age:.0f} ngày" if age >= 1 else "có bản lưu trong hôm nay")))
     try:
-        up = float(open("/proc/uptime").read().split()[0]); rows.append(("row", f"⏱  Mở máy được {_fmt_dur(up)}"))
+        up = nen.W().uptime() if nen.WIN else float(open("/proc/uptime").read().split()[0]); rows.append(("row", f"⏱  Mở máy được {_fmt_dur(up)}"))
     except Exception: pass
     return rows
 

@@ -240,9 +240,9 @@ class Wizard(QWidget):
         l.addLayout(self.buttons((L("Đóng", "Close"), self.close, True), (L("Gọi bé ra chơi ♡", "Bring her out ♡"), self.launch, False))); return w
 
     def launch(self):
-        pet = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kangel-pet.py")
-        if not T.WIN and os.path.exists(pet):
-            subprocess.Popen([sys.executable, pet], start_new_session=True)
+        try:
+            import nen; nen.open_pet()                             # Linux: python kangel-pet.py · Windows .exe: nso-desktop-pet.exe
+        except Exception: pass
         self.close()
 
 def main():
