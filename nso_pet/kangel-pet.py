@@ -1320,7 +1320,7 @@ def lyr_poll(gen=0):
                 LYR["key"] = key; continue                               # chỉ đổi tên hiển thị, vẫn bài cũ → giữ nguyên sync
             if LYR.get("cand") != key: LYR["cand"] = key; continue       # đợi thêm 1 lần đọc cho chắc là đổi bài thật
             LYR["cand"] = None; klog(f"đổi bài → {title}")
-            LYR.update(anchor=None, nudge=0.0, corr=0.0, pc=0.0, pc_t=None, start_t=time.time(), recog_t=0, web=not url.startswith("file://"), synced=False, raw=None, pos=0.0, pos_t=0, seek_cand=None)
+            LYR.update(anchor=None, nudge=0.0, corr=guess_corr(key, url), pc=0.0, pc_t=None, start_t=time.time(), recog_t=0, web=not url.startswith("file://"), synced=False, raw=None, pos=0.0, pos_t=0, seek_cand=None)
             LYR["mood"] = None; LYR["genre"] = ""
             LYR.update(key=key, lines=[], roma=[], trans=[], jp=False, idx=-1, title=clean_song(artist, title)[1], artist=clean_song(artist, title)[0])
             LYR["raw_title"] = title; LYR["shazam"] = None; LYR["fkey"] = fix_key(artist, title)
@@ -1393,7 +1393,8 @@ def recognize(loud=False):
     if loud: S["face"] = "teach_001"; talk("Để bé nghe thử 6 giây nha…", 200)
     def job():
         try:
-            out = subprocess.run([VENV_PY, NHAN_BAI, "6"], capture_output=True, text=True, timeout=40).stdout.strip().splitlines()
+            secs = "6" if LYR.get("synced") or loud else "4"            # lần đầu nghe 4s cho kịp, sau đó 6s cho chắc
+            out = subprocess.run([VENV_PY, NHAN_BAI, secs], capture_output=True, text=True, timeout=40).stdout.strip().splitlines()
             r = json.loads(out[-1]) if out else {"ok": False, "why": "không chạy được"}
         except Exception as e: r = {"ok": False, "why": str(e)[:80]}
         LYR["recog_busy"] = False; LYR["recog_t"] = time.time()
@@ -1404,7 +1405,7 @@ def recog_done(r, key, loud):
     if not r.get("ok"):
         if loud: talk("Bé nghe hông ra bài… (" + r.get("why", "") + ")", 100)
         klog(f"dò khúc chưa được: {r.get('why', '')}")
-        if key == LYR["key"] and "thiếu" not in r.get("why", ""): LYR["resync_at"] = time.time() + 8    # chưa ra thì 8s sau thử lại
+        if key == LYR["key"] and "thiếu" not in r.get("why", ""): LYR["resync_at"] = time.time() + (8 if LYR.get("synced") else 3)    # chưa ra thì thử lại (chưa sync thì gấp hơn)
         return False
     pos_t0 = LYR["pos"] + (r["t0"] - LYR["pos_t"]) if LYR.get("pos_t") else LYR.get("pos", 0.0)   # vị trí video lúc bắt đầu nghe
     corr = r["offset"] - pos_t0
@@ -1445,6 +1446,7 @@ def recog_done(r, key, loud):
         LYR["pending_jump"] = None
         LYR["anchor"] = new
         LYR["synced"] = True
+        remember_corr(key, LYR["corr"])
     if loud: talk(f"Bài {r['title']} — lệch {corr:+.1f}s, bé chỉnh rồi nha~", 90)
     return False
 
@@ -1452,6 +1454,23 @@ def nudge(d, quiet=False):
     # nudge dương → lời hiện sớm hơn (chạy nhanh lên); âm → lời hiện trễ hơn (chậm lại)
     LYR["nudge"] = round(LYR.get("nudge", 0) + d, 2)
     if not quiet: talk(f"Lời {'nhanh lên' if d > 0 else 'chậm lại'} xíu ({LYR['nudge']:+.1f}s)", 40)
+
+def guess_corr(key, url=""):
+    """Độ lệch video ↔ bản gốc lúc đầu bài, trước khi Shazam kịp nghe: bài đã gặp thì nhớ, bài mới thì lấy trung vị mấy bài gần đây."""
+    if url.startswith("file://"): return 0.0
+    mem = PET.get("song_corr", {})
+    if key in mem: klog(f"nhớ độ lệch bài này: {mem[key]:+.1f}s"); return mem[key]
+    rec = sorted(PET.get("recent_corr", [])[-9:])
+    return rec[len(rec) // 2] if len(rec) >= 3 else 0.0
+
+def remember_corr(key, corr):
+    if abs(corr) > 8: return                                          # số lạ (quảng cáo, tua) → hông nhớ
+    mem = PET.setdefault("song_corr", {}); old = mem.get(key)
+    if old is not None and abs(old - corr) < .2: return
+    mem[key] = round(corr, 2)
+    if len(mem) > 400: del mem[next(iter(mem))]
+    if old is None: PET["recent_corr"] = (PET.get("recent_corr", []) + [round(corr, 2)])[-9:]
+    save_pet()
 
 def play_clock(now=None):
     """Đồng hồ riêng của bé: chỉ chạy khi nhạc đang phát (hông phụ thuộc số giây video báo, vì có extension làm tiếng trễ)."""
@@ -1494,7 +1513,7 @@ def karaoke_tick():
     t = track_time() + .25
     due = time.time() - LYR.get("recog_t", 0) > (8 if not LYR.get("synced") else 20)
     if LYR.get("resync_at") and time.time() > LYR["resync_at"]: due = True; LYR["resync_at"] = 0
-    if PET.get("autosync", True) and LYR.get("web") and due and time.time() - LYR.get("start_t", 0) > 3:
+    if PET.get("autosync", True) and LYR.get("web") and due and time.time() - LYR.get("start_t", 0) > 1:
         LYR["recog_t"] = time.time(); recognize()
     lines = LYR["lines"]; lo, hi = 0, len(lines)
     while lo < hi:

@@ -131,7 +131,7 @@ She hops around, climbs onto your windows, sings along to whatever you're playin
 - **Lots of faces:** pouty, angry, speechless, crying, winking, plus little manga symbols (💢💧💡✨).
 - **💬 Chat with her** through the Claude API. Long replies flip through the speech bubble page by page.
 - **🖤 Ame drops by** as a yukkuri and the two squabble like sisters: about 100 handwritten skits (mornings, late nights, Christmas, while you listen to music…) plus **fresh skits written by AI** based on the time and what you're playing.
-- **💁 Your choice of how she calls you:** *anh*, *chị*, or any name you like. Every line and the AI follow along.
+- **💁 Your choice of how she calls you:** big brother, big sister, or any name you like. Every line and the AI follow along.
 - **300+ lines**, and she won't repeat what she just said.
 - **🛏 A real bedtime:** tuck her in and she stays asleep until you wake her. *"Both of us sleep"* turns off your screen too.
 - **👗 20 hats and accessories**, picked automatically by holiday, weather, time of day, focus mode or music.
@@ -139,7 +139,7 @@ She hops around, climbs onto your windows, sings along to whatever you're playin
 - **⏱ Focus helpers:** Pomodoro, reminders, water and eye breaks; she naps when you step away and cheers when you're back.
 - **📖 Explain copied text** (needs a Claude API key) and **🎮 mini games**.
 
-The UI is in Vietnamese, but she's cute in any language.
+Her menus and lines are in Vietnamese for now, but she's cute in any language.
 
 ### 📦 Install (Linux, X11)
 
@@ -151,7 +151,7 @@ bash install.sh --extras   # fancy karaoke: romaji, Shazam sync, lyrics inside m
 
 ### 🎨 Bring your own assets
 
-The first time you start her, a **setup wizard** pops up (you can also run `nso-desktop-pet-setup`, or open *Cài đặt → Lấy lại tài nguyên…*):
+The first time you start her, a **setup wizard** pops up (you can also run `nso-desktop-pet-setup`, or pick *Settings → Re-import assets* from her right-click menu):
 
 1. It looks for your **Steam copy** of NEEDY STREAMER OVERLOAD, including Steam libraries on other drives. If it can't find one, just point it to a folder.
 2. It understands three kinds of folders:
@@ -159,7 +159,7 @@ The first time you start her, a **setup wizard** pops up (you can also run `nso-
    - **a folder exported with** [AssetRipper](https://github.com/AssetRipper/AssetRipper)
    - **a folder of ready-made faces** (`idle_000.png`, `smile_000.png`…)
 3. You get a **preview** of every face it found before anything is copied.
-4. Click **Lấy tài nguyên**, then **Gọi bé ra chơi**. Done!
+4. Click **Import**, then **Bring her out**. Done!
 
 Nothing is downloaded from the internet. The wizard is built with Qt (PySide6), so it runs on Linux and Windows.
 
