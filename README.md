@@ -71,7 +71,7 @@ Lần đầu mở bé (hoặc chạy `nso-desktop-pet-setup`, hay **Cài đặt 
 
 <p align="center"><img src="docs/wizard.png" alt="Wizard lấy tài nguyên" width="560"></p>
 
-Wizard viết bằng Qt (PySide6) nên chạy được cả Linux lẫn Windows.
+Wizard viết bằng Qt (PySide6) nên chạy được cả Linux lẫn Windows. Máy tiếng Việt thì wizard nói tiếng Việt, máy khác nói tiếng Anh (đổi bằng khoá `lang` trong config).
 
 ### ⌨️ Dòng lệnh
 
@@ -161,6 +161,10 @@ The first time you start her, a **setup wizard** pops up (you can also run `nso-
 3. You get a **preview** of every face it found before anything is copied.
 4. Click **Import**, then **Bring her out**. Done!
 
+<p align="center"><img src="docs/wizard-en.png" alt="Setup wizard" width="560"></p>
+
+The wizard speaks English, or Vietnamese on a Vietnamese system.
+
 Nothing is downloaded from the internet. The wizard is built with Qt (PySide6), so it runs on Linux and Windows.
 
 Prefer the terminal? `python3 lay-tai-nguyen.py [folder]` (leave out the folder to find the Steam game).
@@ -178,6 +182,7 @@ Edit `~/.config/nso-desktop-pet/config.json`:
 | `music_dirs` | Music folders, for lyrics embedded in your files. |
 | `lyrics_dirs` | Folders with `.lrc` / `.txt` / `.srt` lyrics. |
 | `asset_dir` | Where her assets live (the wizard fills this in). |
+| `lang` | `"en"` or `"vi"` for the wizard (default: your system language). |
 
 Put a Claude API key in `~/.config/nso-desktop-pet/api_key` to chat with her. Without one, everything else still works.
 

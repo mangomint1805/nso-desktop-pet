@@ -173,6 +173,25 @@ def extract_unity(game_dir, tmp, progress=None):
     return got
 
 # ---------------- dò nguồn ----------------
+def _lang():
+    """vi hay en: NSO_PET_LANG → "lang" trong config → ngôn ngữ của máy (Windows: ngôn ngữ giao diện)."""
+    v = os.environ.get("NSO_PET_LANG") or load_config().get("lang")
+    if v: return "vi" if v.lower().startswith("vi") else "en"
+    for k in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+        if os.environ.get(k): return "vi" if os.environ[k].lower().startswith("vi") else "en"
+    if WIN:
+        try:
+            import ctypes
+            return "vi" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x2A else "en"
+        except Exception: pass
+    try:
+        import locale
+        return "vi" if (locale.getlocale()[0] or "").lower().startswith(("vi", "vietnam")) else "en"
+    except Exception: return "en"
+LANG = _lang()
+def L(vi, en):
+    return vi if LANG == "vi" else en
+
 class Scan:
     """Kết quả dò một thư mục nguồn: biết lấy được gì trước khi chép."""
     def __init__(self, src):
@@ -195,15 +214,16 @@ class Scan:
 
 def scan(src, progress=None, tmp=None):
     s = Scan(src)
-    if not os.path.isdir(src): s.note = "Không thấy thư mục."; return s
+    if not os.path.isdir(src): s.note = L("Không thấy thư mục.", "Folder not found."); return s
     if unity_data_dir(src) and not _find(src, [FRAME.format(FACES[0]), FACES[0] + ".png"]):
         if not have_unitypy():
-            s.kind = "game"; s.note = "Đây là thư mục game, nhưng máy chưa có thư viện UnityPy để rút hình (pip install UnityPy)."
+            s.kind = "game"; s.note = L("Đây là thư mục game, nhưng máy chưa có thư viện UnityPy để rút hình (pip install UnityPy).",
+                                     "This is the game folder, but UnityPy isn't installed, so the sprites can't be read (pip install UnityPy).")
             return s
         tmp = tmp or tempfile.mkdtemp(prefix="nso-pet-")
         n = extract_unity(src, tmp, progress)
         s2 = scan(tmp); s2.src = tmp; s2.kind = "game"; s2.game = src
-        if not s2.ok(): s2.note = f"Đã đọc dữ liệu game ({n} mục) nhưng không thấy khung hình của bé."
+        if not s2.ok(): s2.note = L(f"Đã đọc dữ liệu game ({n} mục) nhưng không thấy khung hình của bé.", f"Read the game data ({n} items) but found none of her frames.")
         return s2
     ready = _find(src, [f + ".png" for f in FACES + EXTRA])
     frames = _find(src, [FRAME.format(f) for f in FACES + EXTRA] + [FLINCH])
@@ -218,7 +238,7 @@ def scan(src, progress=None, tmp=None):
         if d:
             n = len([f for f in os.listdir(d) if f.lower().endswith((".png", ".wav"))])
             if n: s.subdirs[sub] = (d, n)
-    if not s.ok(): s.note = "Không thấy hình mặt nào của bé trong thư mục này."
+    if not s.ok(): s.note = L("Không thấy hình mặt nào của bé trong thư mục này.", "No faces found in this folder.")
     return s
 
 # ---------------- chép vào chỗ của bé ----------------
